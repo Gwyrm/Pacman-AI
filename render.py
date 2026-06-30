@@ -151,14 +151,19 @@ def draw_pacman_death(surf, cell, direction, t):
     _pac_shape(surf, cx, cy, r, base, half, eye=False)
 
 
-def draw_score_popup(surf, fonts, cell, text, color, frac):
-    """Petit score qui s'envole et s'estompe (fantôme mangé), façon arcade."""
+def draw_score_popup(surf, fonts, cell, text, color, frac, stack=0):
+    """Petit score qui s'envole et s'estompe (fantôme mangé), façon arcade.
+    stack : décalage vertical quand plusieurs scores tombent au même endroit
+    (combo), pour qu'ils s'empilent au lieu de se chevaucher.
+    Renvoie le rect occupé pour détecter les chevauchements voisins."""
     cx, cy = to_screen(*cell)
     a = max(0, int(255 * (1 - frac)))
-    dy = int(-30 * frac)
+    dy = int(-30 * frac) - stack * 30
     t = fonts["chip"].render(text, True, color)
     t.set_alpha(a)
-    surf.blit(t, (cx - t.get_width() // 2, cy - 18 + dy))
+    x, y = cx - t.get_width() // 2, cy - 18 + dy
+    surf.blit(t, (x, y))
+    return pygame.Rect(x, y, t.get_width(), t.get_height())
 
 
 # ---------------------------------------------------------------- fantômes
@@ -256,8 +261,17 @@ def draw(surf, st, fonts, caption="", score=None, label=None, phase=0,
         draw_pacman_death(surf, st["pac"], st["pac_dir"], pac_death)
     else:
         draw_pacman(surf, st["pac"], st["pac_dir"], phase)
-    for p in (popups or []):                        # scores volants (fantôme mangé)
-        draw_score_popup(surf, fonts, p["cell"], p["text"], p["color"], p["frac"])
+    _placed = []                                    # scores volants (fantôme mangé)
+    for p in (popups or []):                        # empilés si chevauchement (combo)
+        stack = 0
+        while True:                                 # monte tant que ça déborde sur un voisin
+            cx, cy = to_screen(*p["cell"])
+            probe = pygame.Rect(cx - 40, cy - 18 - int(30 * p["frac"]) - stack * 30, 80, 26)
+            if not any(probe.colliderect(r.inflate(8, 6)) for r in _placed):
+                break
+            stack += 1
+        _placed.append(draw_score_popup(surf, fonts, p["cell"], p["text"],
+                                        p["color"], p["frac"], stack))
     if score is not None:
         draw_scorebug(surf, fonts, score, label)
     if flash:                                       # (conservé pour le smoke test)
@@ -288,19 +302,36 @@ def _fmt(n):
     return f"{int(n):,}".replace(",", " ")
 
 
-def _spark(surf, curve, rect, upto=1.0, width=4, dot_r=6):
-    """Mini courbe d'apprentissage qui se remplit de gauche à droite (upto∈[0,1])."""
+def _fit(font, text, color, maxw):
+    """Rend un texte, réduit s'il dépasse maxw (évite qu'un titre touche les bords)."""
+    t = font.render(text, True, color)
+    if t.get_width() > maxw:
+        s = maxw / t.get_width()
+        t = pygame.transform.smoothscale(
+            t, (int(t.get_width() * s), int(t.get_height() * s)))
+    return t
+
+
+def _spark(surf, curve, rect, upto=1.0, width=4, dot_r=6, ghost=False):
+    """Mini courbe d'apprentissage qui se remplit de gauche à droite (upto∈[0,1]).
+    ghost=True : trace en plus toute la trajectoire en estompé (on voit où elle
+    va, et le cadre n'a pas l'air à moitié vide tant que upto < 1)."""
     if not curve or len(curve) < 2:
         return
     x, y, w, h = rect
     full = np.asarray(curve, float)
     lo, hi = float(np.min(full)), float(np.max(full)) + 1e-6
-    n = max(2, int(round(len(full) * max(0.0, min(1.0, upto)))))
-    pts = []
-    for i in range(n):
+    allpts = []
+    for i in range(len(full)):
         px = x + w * i / (len(full) - 1)
         py = y + h - h * (full[i] - lo) / (hi - lo)
-        pts.append((int(px), int(py)))
+        allpts.append((int(px), int(py)))
+    if ghost and len(allpts) >= 2:                  # trajectoire complète, estompée
+        gs = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        pygame.draw.lines(gs, (*PAC, 55), False, allpts, max(2, width - 2))
+        surf.blit(gs, (0, 0))
+    n = max(2, int(round(len(full) * max(0.0, min(1.0, upto)))))
+    pts = allpts[:n]
     if len(pts) >= 2:
         pygame.draw.lines(surf, PAC, False, pts, width)
         gfx.filled_circle(surf, pts[-1][0], pts[-1][1], dot_r, GOLD)
@@ -323,7 +354,8 @@ def draw_hud(surf, fonts, parties, score, curve, upto=1.0, mode="small",
         bx, by, bw, bh = px + 28, py + 80, 432, 250
         _round_rect(surf, (bx, by, bw, bh), (*BG, 180), radius=12)
         _round_rect(surf, (bx, by, bw, bh), (*GOLD, 70), radius=12, width=1)
-        _spark(surf, curve, (bx + 20, by + 20, bw - 40, bh - 40), upto, width=5, dot_r=8)
+        _spark(surf, curve, (bx + 20, by + 20, bw - 40, bh - 40), upto, width=5,
+               dot_r=8, ghost=True)
         if note:
             nt = fonts["small"].render(f"« {note} »", True, GOLD)
             surf.blit(nt, (bx, by + bh + 12))
@@ -426,7 +458,7 @@ def draw_hook_overlay(surf, fonts, big, sub, kicker, pulse=1.0):
     z = pygame.transform.smoothscale(base, (int(base.get_width() * sc), int(base.get_height() * sc)))
     zy = int(0.30 * H_PX)
     surf.blit(z, (cx - z.get_width() // 2, zy))
-    s = fonts["title_vs"].render(sub, True, LINE)
+    s = _fit(fonts["title_vs"], sub, LINE, int(W_PX * 0.92))
     surf.blit(s, (cx - s.get_width() // 2, zy + z.get_height() + 6))
 
 
@@ -436,7 +468,8 @@ def draw_roster_card(surf, fonts, reveal=1.0):
     reveal = max(0.0, min(1.0, reveal))
     cx = W_PX // 2
     _kicker(surf, fonts, cx - 195, 300, "LES GARDIENS DU LABYRINTHE", GOLD)
-    h = fonts["title_vs"].render("QUATRE FANTÔMES, QUATRE TACTIQUES", True, LINE)
+    h = _fit(fonts["title_vs"], "QUATRE FANTÔMES, QUATRE TACTIQUES", LINE,
+             int(W_PX * 0.92))
     surf.blit(h, (cx - h.get_width() // 2, 360))
     rows = [("BLINKY", "il fonce droit sur toi", 0.0),
             ("PINKY", "il te tend une embuscade", 0.25),
@@ -514,7 +547,7 @@ def draw_label_overlay(surf, fonts, kicker, line, accent=GOLD):
     surf.blit(t, (cx - t.get_width() // 2, y + 14))
 
 
-def draw_end_card(surf, fonts, best_score, cleared_pct, ghosts_eaten, prog=1.0):
+def draw_end_card(surf, fonts, best_score, parties, ghosts_eaten, prog=1.0):
     surf.fill(BG)
     scene.cinematic(surf)
     prog = max(0.0, min(1.0, prog))
@@ -528,7 +561,7 @@ def draw_end_card(surf, fonts, best_score, cleared_pct, ghosts_eaten, prog=1.0):
     lab = fonts["small"].render("le meilleur score de l'IA", True, (210, 220, 230))
     surf.blit(lab, (cx - lab.get_width() // 2, by + bh + 20))
     if prog > 0.4:
-        rows = [("LABYRINTHE NETTOYÉ", f"{cleared_pct}%"),
+        rows = [("PARTIES POUR APPRENDRE", _fmt(parties)),
                 ("FANTÔMES DÉVORÉS", f"{ghosts_eaten}")]
         yy = 640
         for label, val in rows:
@@ -537,7 +570,7 @@ def draw_end_card(surf, fonts, best_score, cleared_pct, ghosts_eaten, prog=1.0):
             v = fonts["stat"].render(val, True, LINE)
             surf.blit(v, (cx - v.get_width() // 2, yy + 46)); yy += 150
     if prog > 0.7:
-        q = fonts["title_vs"].render("DE NULLE À IMBATTABLE", True, GOLD)
+        q = _fit(fonts["title_vs"], "DE NULLE À REDOUTABLE", GOLD, int(W_PX * 0.92))
         surf.blit(q, (cx - q.get_width() // 2, 1010))
         q2 = fonts["small"].render("quel jeu lui donner ensuite ? dis-le en commentaire", True, LINE)
         surf.blit(q2, (cx - q2.get_width() // 2, 1110))

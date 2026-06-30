@@ -182,13 +182,17 @@ def main():
     cap = lambda beat, start, span: cur_sub(CAPTIONS[beat], start, span, m.n)
 
     def play(model, seeds, target, beat, score=True, label=None,
-             overlay=None, banners=True, seed0=300, hud=None):
+             overlay=None, banners=True, seed0=300, hud=None, slow=1):
         """Rendu d'un beat. Retours fidèles au jeu : pas de gros bandeau ni de
         masquage des légendes. Fantôme mangé -> son + score volant. Mort -> son +
-        animation de disparition de Pac-Man. Niveau fini -> son."""
+        animation de disparition de Pac-Man. Niveau fini -> son.
+
+        slow : nombre d'images rendues par pas de jeu (interpolation fluide).
+        slow=1 = vitesse réelle ; slow=2 = moitié de vitesse (on regarde jouer)."""
         stream = Stream(model, seeds, seed0=seed0)
         start = m.n; span = max(1, target - start)
         popups = []                                  # [cell, texte, couleur, age, ttl]
+        prev = None
 
         def pop_list():
             return [{"cell": p[0], "text": p[1], "color": p[2],
@@ -208,11 +212,19 @@ def main():
                 pts = 200 * max(1, stream.env.ghost_chain)
                 popups.append([tuple(st["pac"]), f"+{pts}", (130, 224, 255), 0, int(0.6 * FPS)])
                 sfx_events.append((m.n / FPS, "ding"))
-            R.draw(surf, st, fonts, cap(beat, start, span), score=sc, label=label,
-                   phase=m.n * 0.6, popups=pop_list(), hud=hud)
-            if overlay:
-                overlay((m.n - start) / span)
-            m.save(surf); tick_popups()
+            tp = prev is not None and (abs(st["pac"][0] - prev["pac"][0]) > 1
+                                       or abs(st["pac"][1] - prev["pac"][1]) > 1)
+            for k in range(slow):                            # sous-images interpolées
+                if m.n >= target:
+                    break
+                si = lerp_state(prev, st, (k + 1) / slow, tp) if slow > 1 else st
+                R.draw(surf, si, fonts, cap(beat, start, span), score=sc, label=label,
+                       phase=m.n * 0.6, popups=pop_list(), hud=hud)
+                if overlay:
+                    overlay((m.n - start) / span)
+                m.save(surf)
+            tick_popups()
+            prev = st
 
             if banners and info.get("death"):               # animation de mort (~0,7 s)
                 sfx_events.append((m.n / FPS, "pop"))
@@ -225,6 +237,7 @@ def main():
                     if overlay:
                         overlay((m.n - start) / span)
                     m.save(surf); tick_popups()
+                prev = None                                 # pas d'interpolation au respawn
             elif banners and info.get("win"):               # niveau fini : juste le son
                 sfx_events.append((m.n / FPS, "whistle"))
         return stream
@@ -269,7 +282,7 @@ def main():
         stream._reset()
         n_in = stream.env.observation_space.shape[0]
         prev = None
-        K = 3                                            # 3 images par pas de jeu (~1/3 vitesse)
+        K = 4                                            # 4 images par pas de jeu (~1/4 vitesse)
         while m.n < target:
             q = qvalues(final, stream.obs)
             chosen = int(np.argmax(q))
@@ -301,12 +314,12 @@ def main():
     # ---- 1) HOOK outcome-first : gros score sur le jeu live ----
     hook_t = m.seg("hook")
     hook_until = min(hook_t, int(1.6 * FPS))
-    play(final, [best_seed], hook_until, "hook", score=True, banners=False,
+    play(final, [best_seed], hook_until, "hook", score=True, banners=False, slow=2,
          overlay=lambda f: R.draw_hook_overlay(
              surf, fonts, best_score, "ELLE A MAÎTRISÉ PAC-MAN SEULE",
              "PERSONNE NE LUI A APPRIS",
              pulse=min(1.0, (m.n) / (0.5 * FPS))))
-    play(final, [best_seed], hook_t, "hook", score=True, banners=True, hud=hud_final)
+    play(final, [best_seed], hook_t, "hook", score=True, banners=True, hud=hud_final, slow=2)
 
     # ---- 2) BUILD : carte des quatre fantômes ----
     sfx_events.append((m.n / FPS, "whoosh"))
@@ -341,11 +354,11 @@ def main():
             st, _ = zc.step(); st["ghost_dir"] = list(zc.env.ghost_dir)
             R.draw(surf, st, fonts, "", score=zc.score, hud=hud_final)
             R.draw_hook_overlay(surf, fonts, best_score, "QUEL JEU ENSUITE ?",
-                                "DE NULLE À IMBATTABLE",
+                                "DE NULLE À REDOUTABLE",
                                 pulse=0.5 + 0.4 * math.sin(m.n * 0.4))
         else:
             prog = min(1.0, (m.n - c_start) / (c_span * 0.75))
-            R.draw_end_card(surf, fonts, best_score, cleared_pct, total_ghosts, prog=prog)
+            R.draw_end_card(surf, fonts, best_score, fin_parties, total_ghosts, prog=prog)
         m.save(surf)
 
     print(f"{m.n} frames ≈ {m.n / FPS:.0f}s")
