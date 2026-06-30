@@ -1,0 +1,11 @@
+# Entraînement + simulation
+gymnasium
+stable-baselines3
+torch
+numpy
+pygame
+
+# Montage vidéo (build.py) : utilise la lib partagée « studio »
+#   https://github.com/Gwyrm/tiktok-ia-playbook  (dossier studio/)
+# Voix off (voiceover.py via studio/tts.py) : Coqui XTTS-v2
+#   COQUI_TOS_AGREED=1, paquet « TTS »

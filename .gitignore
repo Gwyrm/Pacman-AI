@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/
+# artefacts régénérables (modèles, audio, vidéos) — train.py / build.py / voiceover.py
+runs/*
+# on garde l'image poster pour le README
+!runs/poster.png
