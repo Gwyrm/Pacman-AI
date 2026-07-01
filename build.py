@@ -365,19 +365,19 @@ def main():
 
     # ---- audio (voix + musique duckée + sfx) + export multi-plateforme ----
     audio = m.assemble_audio(ORDER, music_make=music.make, sfx=sfx_events)
+    # métadonnées : titre court mot-clé-en-tête (Shorts), caption hook avant→après
+    # (TikTok), hashtags resserrés mix large+niche. Voir studio/TITLES.md.
     meta = dict(
-        title="J'ai appris à une IA à jouer Pac-Man. Voici le résultat.",
+        title="Une IA apprend Pac-Man toute seule",
         description=(
-            "J'ai entraîné une intelligence artificielle à jouer Pac-Man, en partant de zéro. "
-            "Au début elle est catastrophique : elle fonce droit dans les fantômes et meurt en "
-            "deux secondes. Mais elle rejoue des milliers de parties et, mort après mort, elle "
-            "retient chaque piège des quatre fantômes. Petit à petit elle domine le labyrinthe, "
-            "gobe les super-gommes et dévore les fantômes à son tour. D'élève maladroite à reine "
-            "du labyrinthe. Quel jeu devrait-elle apprendre ensuite ? Dis-le en commentaire."),
-        hashtags=["pacman", "IA", "intelligenceartificielle", "machinelearning",
-                  "reinforcementlearning", "gaming", "retrogaming", "codingtiktok",
-                  "jeuvideo", "arcade"],
-        hook="Cette intelligence artificielle a appris Pac-Man toute seule, et maintenant elle dévore tout.",
+            "Une IA apprend Pac-Man en partant de zéro. Au début elle fonce droit dans "
+            "les fantômes ; après ~19 000 parties d'apprentissage par renforcement (DQN), "
+            "elle domine le labyrinthe et dévore les fantômes à son tour. De nulle à "
+            "redoutable. Quel jeu devrait-elle apprendre ensuite ? Dis-le en commentaire."),
+        hashtags=["IA", "pacman", "intelligenceartificielle", "machinelearning",
+                  "reinforcementlearning", "jeuvideo"],
+        hook=("Au début elle fonce dans les fantômes. 19 000 parties plus tard, elle "
+              "dévore tout. 👻 Quel jeu elle devrait apprendre ensuite ?"),
     )
     outs = m.export(["tiktok", "youtube_shorts"], audio, RUNS, name="final", metadata=meta)
     print(f"OK -> {list(outs.values())}")

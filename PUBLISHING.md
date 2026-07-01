@@ -13,12 +13,15 @@ Deux exports, même vidéo (47 s) : `runs/final_tiktok.mp4` et
 
 ## TikTok — `runs/final_tiktok.mp4`
 
-**Légende :**
-> Cette intelligence artificielle a appris Pac-Man toute seule, et maintenant
-> elle dévore tout.
+**Texte à l'écran (= le vrai titre, déjà incrusté dès la 1ʳᵉ image) :**
+> DE NULLE À REDOUTABLE — une IA apprend Pac-Man
 
-**Hashtags :**
-`#pacman #IA #intelligenceartificielle #machinelearning #reinforcementlearning #gaming #retrogaming #codingtiktok #jeuvideo #arcade`
+**Légende :**
+> Au début elle fonce dans les fantômes. 19 000 parties plus tard, elle dévore
+> tout. 👻 Quel jeu elle devrait apprendre ensuite ?
+
+**Hashtags (3-6, mix large + niche) :**
+`#IA #pacman #intelligenceartificielle #machinelearning #reinforcementlearning #jeuvideo`
 
 **Quand publier :**
 - **Jours :** mardi → jeudi en priorité (le week-end marche aussi pour le gaming).
@@ -30,22 +33,19 @@ Deux exports, même vidéo (47 s) : `runs/final_tiktok.mp4` et
 
 ## YouTube Shorts — `runs/final_youtube_shorts.mp4`
 
-**Titre :**
-> J'ai appris à une IA à jouer Pac-Man. Voici le résultat.
+**Titre (mot-clé en tête, court — 35 car.) :**
+> Une IA apprend Pac-Man toute seule
 
 **Description :**
-> J'ai entraîné une intelligence artificielle à jouer Pac-Man, en partant de
-> zéro. Au début elle est catastrophique : elle fonce droit dans les fantômes et
-> meurt en deux secondes. Mais elle rejoue des milliers de parties et, mort après
-> mort, elle retient chaque piège des quatre fantômes. Petit à petit elle domine
-> le labyrinthe, gobe les super-gommes et dévore les fantômes à son tour.
-> D'élève maladroite à reine du labyrinthe. Quel jeu devrait-elle apprendre
-> ensuite ? Dis-le en commentaire.
+> Une IA apprend Pac-Man en partant de zéro. Au début elle fonce droit dans les
+> fantômes ; après ~19 000 parties d'apprentissage par renforcement (DQN), elle
+> domine le labyrinthe et dévore les fantômes à son tour. De nulle à redoutable.
+> Quel jeu devrait-elle apprendre ensuite ? Dis-le en commentaire.
 >
-> #Shorts #pacman #IA #intelligenceartificielle #machinelearning #reinforcementlearning #gaming #retrogaming #codingtiktok #jeuvideo #arcade
+> #Shorts #IA #pacman #intelligenceartificielle #machinelearning #reinforcementlearning #jeuvideo
 
 **Tags :**
-`Shorts, pacman, IA, intelligenceartificielle, machinelearning, reinforcementlearning, gaming, retrogaming, codingtiktok, jeuvideo, arcade`
+`Shorts, IA, pacman, intelligenceartificielle, machinelearning, reinforcementlearning, jeuvideo`
 
 **Quand publier :**
 - **Jours :** week-end (samedi/dimanche) très bon pour Shorts ; sinon mardi/jeudi.
