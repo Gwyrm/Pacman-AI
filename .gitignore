@@ -7,3 +7,15 @@ venv/
 runs/*
 # on garde l'image poster pour le README
 !runs/poster.png
+
+# --- regles communes aux projets video ---
+# Python
+*.pyo
+
+# macOS
+
+# sorties generees (rendus, audio, logs) — ni les modeles ni les figures
+runs/**/*.mp4
+runs/**/*.wav
+runs/**/*.log
+runs/**/*.zip

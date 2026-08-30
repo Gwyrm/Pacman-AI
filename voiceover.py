@@ -14,8 +14,8 @@ voyelle / un son prononcé (partie, embuscade, piège, fantômes, secondes, domi
 labyrinthe). cf [[reference_tiktok_playbook]].
 
 Génération :
-    COQUI_TOS_AGREED=1 ~/Projets/AI-Dream/.venv/bin/python \
-        ~/Projets/tiktok-ia-playbook/studio/tts.py --config voiceover.py --out runs/voice --force
+    COQUI_TOS_AGREED=1 ~/Projets/videos/AI-Dream/.venv/bin/python \
+        ~/Projets/videos/tiktok-ia-playbook/studio/tts.py --config voiceover.py --out runs/voice --force
 """
 
 SEGMENTS = [
